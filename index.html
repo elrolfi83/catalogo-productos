@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catálogo de Productos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="contenedor">
+    <!-- Encabezado principal y controles de GitHub -->
+    <header class="encabezado">
+      <div>
+        <h1>Catálogo de Productos</h1>
+        <p class="subtitulo">Gestión de inventario con guardado en GitHub (JSON)</p>
+      </div>
+
+      <div class="controles-git">
+        <span id="indicadorEstado" class="estado-badge estado-neutro">Cargando…</span>
+        <button id="btnGuardarGit" type="button" class="btn btn-primario">
+          Guardar (git)
+        </button>
+        <button id="btnAbrirConfig" type="button" class="btn btn-secundario" title="Configuración de GitHub">
+          Configuración
+        </button>
+      </div>
+    </header>
+
+    <!-- Banner de modo lectura (visible cuando no hay token cargado) -->
+    <div id="avisoModoLectura" class="aviso aviso-info oculto" role="status">
+      Modo lectura: cargá tu token para guardar en git.
+    </div>
+
+    <!-- Banner de errores o alertas (con botón opcional de recarga ante error 409) -->
+    <div id="avisoError" class="aviso aviso-error oculto" role="alert">
+      <span id="textoError"></span>
+      <button id="btnRecargarServidor" type="button" class="btn btn-chico btn-secundario oculto">
+        Recargar desde GitHub
+      </button>
+    </div>
+
+    <!-- Resumen rápido del inventario -->
+    <section class="resumen-grid" aria-label="Resumen del catálogo">
+      <article class="tarjeta-kpi">
+        <span class="kpi-titulo">Productos</span>
+        <strong id="kpiTotalProductos" class="kpi-valor">0</strong>
+      </article>
+      <article class="tarjeta-kpi">
+        <span class="kpi-titulo">Unidades en stock</span>
+        <strong id="kpiTotalStock" class="kpi-valor">0</strong>
+      </article>
+      <article class="tarjeta-kpi">
+        <span class="kpi-titulo">Sin stock</span>
+        <strong id="kpiSinStock" class="kpi-valor">0</strong>
+      </article>
+      <article class="tarjeta-kpi">
+        <span class="kpi-titulo">Valor del stock</span>
+        <strong id="kpiValorTotal" class="kpi-valor">$0</strong>
+      </article>
+    </section>
+
+    <!-- Barra de búsqueda, filtro por categoría y botón Nuevo -->
+    <section class="barra-herramientas">
+      <div class="buscador-grupo">
+        <input
+          type="search"
+          id="inputBuscador"
+          placeholder="Buscar por nombre o categoría..."
+          aria-label="Buscar productos"
+        />
+        <select id="selectCategoria" aria-label="Filtrar por categoría">
+          <option value="">Todas las categorías</option>
+        </select>
+      </div>
+      <button id="btnNuevoProducto" type="button" class="btn btn-primario">
+        + Nuevo producto
+      </button>
+    </section>
+
+    <!-- Tabla de productos -->
+    <main class="tarjeta-tabla">
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Categoría</th>
+              <th class="texto-derecha">Precio</th>
+              <th class="texto-centro">Stock</th>
+              <th class="texto-derecha">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="cuerpoTabla">
+            <tr>
+              <td colspan="5" class="estado-vacio">Cargando productos desde GitHub…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL 1: Agregar / Editar producto -->
+  <dialog id="modalProducto" class="modal">
+    <form id="formProducto" method="dialog" novalidate>
+      <div class="modal-cabecera">
+        <h2 id="tituloModalProducto">Nuevo producto</h2>
+        <button type="button" class="btn-cerrar" id="btnCerrarModalProducto" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <input type="hidden" id="campoId" />
+
+      <div class="campo">
+        <label for="campoNombre">Nombre del producto *</label>
+        <input type="text" id="campoNombre" required maxlength="100" placeholder="Ej: Auriculares Bluetooth" />
+      </div>
+
+      <div class="campo">
+        <label for="campoCategoria">Categoría *</label>
+        <input type="text" id="campoCategoria" list="listaCategorias" required maxlength="60" placeholder="Ej: Electrónica" />
+        <datalist id="listaCategorias"></datalist>
+      </div>
+
+      <div class="fila-dos-columnas">
+        <div class="campo">
+          <label for="campoPrecio">Precio ($) *</label>
+          <input type="number" id="campoPrecio" required min="0" step="0.01" placeholder="0.00" />
+        </div>
+        <div class="campo">
+          <label for="campoStock">Stock *</label>
+          <input type="number" id="campoStock" required min="0" step="1" placeholder="0" />
+        </div>
+      </div>
+
+      <p id="errorFormProducto" class="mensaje-error-campo oculto"></p>
+
+      <div class="modal-acciones">
+        <button type="button" class="btn btn-secundario" id="btnCancelarProducto">Cancelar</button>
+        <button type="submit" class="btn btn-primario">Guardar en borrador</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 2: Configuración de GitHub y Token -->
+  <dialog id="modalConfig" class="modal">
+    <form id="formConfig" method="dialog" novalidate>
+      <div class="modal-cabecera">
+        <h2>Configuración de GitHub</h2>
+        <button type="button" class="btn-cerrar" id="btnCerrarModalConfig" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <p id="motivoConfig" class="texto-ayuda oculto"></p>
+
+      <div class="fila-dos-columnas">
+        <div class="campo">
+          <label for="cfgUsuario">Usuario de GitHub *</label>
+          <input type="text" id="cfgUsuario" required placeholder="tu-usuario" />
+        </div>
+        <div class="campo">
+          <label for="cfgRepo">Repositorio *</label>
+          <input type="text" id="cfgRepo" required placeholder="nombre-del-repo" />
+        </div>
+      </div>
+
+      <div class="fila-dos-columnas">
+        <div class="campo">
+          <label for="cfgRama">Rama de datos *</label>
+          <input type="text" id="cfgRama" required value="data" />
+        </div>
+        <div class="campo">
+          <label for="cfgRuta">Ruta del archivo *</label>
+          <input type="text" id="cfgRuta" required value="data/datos.json" />
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="cfgToken">Token de GitHub (Fine-grained PAT)</label>
+        <input
+          type="password"
+          id="cfgToken"
+          autocomplete="off"
+          placeholder="github_pat_..."
+        />
+        <small id="estadoTokenTexto" class="texto-ayuda"></small>
+      </div>
+
+      <p class="texto-ayuda">
+        Todo se guarda únicamente en el navegador de este equipo (<code>localStorage</code>).
+        Al ser un repositorio público, los datos del catálogo los puede ver cualquiera.
+      </p>
+
+      <div class="modal-acciones modal-acciones-espaciadas">
+        <button type="button" class="btn btn-peligro" id="btnOlvidarToken">Olvidar token</button>
+        <div class="grupo-botones">
+          <button type="button" class="btn btn-secundario" id="btnCancelarConfig">Cancelar</button>
+          <button type="submit" class="btn btn-primario">Guardar configuración</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 3: Recuperar o descartar borrador local al abrir la página -->
+  <dialog id="modalBorrador" class="modal">
+    <div class="modal-cabecera">
+      <h2>Tenés cambios sin subir</h2>
+    </div>
+    <p class="texto-ayuda">
+      Se encontró un borrador guardado en este equipo que todavía no se subió a GitHub.
+      ¿Querés recuperar esos cambios o descartarlos y ver la versión actual del servidor?
+    </p>
+    <div class="modal-acciones">
+      <button type="button" class="btn btn-peligro" id="btnDescartarBorrador">Descartar borrador</button>
+      <button type="button" class="btn btn-primario" id="btnRecuperarBorrador">Recuperar cambios</button>
+    </div>
+  </dialog>
+
+  <!-- Scripts separados: primero la capa de API de GitHub y luego la app -->
+  <script src="github-api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
