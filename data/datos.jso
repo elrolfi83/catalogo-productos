@@ -1,0 +1,30 @@
+[
+  {
+    "id": "prod-1",
+    "nombre": "Auriculares inalámbricos diseño compacto",
+    "categoria": "Electrónica",
+    "precio": 24500,
+    "stock": 12
+  },
+  {
+    "id": "prod-2",
+    "nombre": "Teclado mecánico español (con letra ñ)",
+    "categoria": "Periféricos",
+    "precio": 48900,
+    "stock": 5
+  },
+  {
+    "id": "prod-3",
+    "nombre": "Lámpara LED de escritorio cálida",
+    "categoria": "Iluminación",
+    "precio": 18200,
+    "stock": 0
+  },
+  {
+    "id": "prod-4",
+    "nombre": "Mochila impermeable para notebook 15\"",
+    "categoria": "Accesorios",
+    "precio": 35000,
+    "stock": 8
+  }
+]
